@@ -18,9 +18,9 @@ services:
       - key: RATELIMIT_STORAGE_URI
         value: memory://
       - key: BOOTSTRAP_ADMIN_EMAIL
-        value: asd
+        sync: false  # enter it in the Render dashboard
       - key: BOOTSTRAP_ADMIN_PASSWORD
-        value: "123"
+        sync: false  # enter it in the Render dashboard
       - key: BOOTSTRAP_ADMIN_NAME
         value: Admin
       - key: PYTHON_VERSION

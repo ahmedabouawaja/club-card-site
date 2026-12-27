@@ -28,15 +28,25 @@ CSP = {
 }
 
 
+MIN_SECRET_KEY_LENGTH = 32
+PLACEHOLDER_KEYS = ("change-me", "change-this", "dev-only", "testing-only")
+
+
+def is_weak_secret_key(key) -> bool:
+    """True if the key is missing, short, or an example value from this repository."""
+    key = (key or "").strip()
+    return len(key) < MIN_SECRET_KEY_LENGTH or any(p in key.lower() for p in PLACEHOLDER_KEYS)
+
+
 def create_app(config_name=None):
     config_name = config_name or os.environ.get("FLASK_ENV", "production")
     app = Flask(__name__)
     app.config.from_object(config_by_name[config_name])
 
     # Fail loudly rather than silently running with a weak/missing secret in production.
-    if config_name == "production" and not app.config.get("SECRET_KEY"):
+    if config_name == "production" and is_weak_secret_key(app.config.get("SECRET_KEY")):
         raise RuntimeError(
-            "SECRET_KEY is not set. Generate one with "
+            "SECRET_KEY is missing, too short or a placeholder. Generate one with "
             "`python -c \"import secrets; print(secrets.token_hex(32))\"` "
             "and put it in your .env file before running in production."
         )
