@@ -1,14 +1,16 @@
+from io import BytesIO
 from pathlib import Path
 import json
 
-from flask import Response, current_app, jsonify, redirect, send_from_directory, url_for
+from flask import Response, current_app, jsonify, redirect, send_file, send_from_directory, url_for
 
 from flask_wtf.csrf import generate_csrf
 
 from app.cms import public_payload, seed_cms_if_empty
-from app.extensions import limiter
+from app.extensions import db, limiter
 from app.leads import create_lead
 from app.main import bp
+from app.models import LeadImage
 
 PAGES = Path(__file__).resolve().parents[1] / "pages"
 
@@ -106,5 +108,9 @@ def submit_lead(kind):
 
 @bp.route("/uploads/<path:filename>")
 def uploaded_file(filename):
+    image = db.session.get(LeadImage, filename)
+    if image is not None:
+        return send_file(BytesIO(image.data), download_name=image.name)
+    # Images uploaded before they moved into the database
     folder = Path(current_app.instance_path) / "uploads"
     return send_from_directory(folder, filename)

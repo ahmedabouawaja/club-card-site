@@ -123,13 +123,14 @@ def create_app(config_name=None):
         return {"benefits_json": json.dumps(payload)}
 
     with app.app_context():
-        db.create_all()
-        from app.db_migrate import ensure_schema
+        from app.db_migrate import ensure_schema, startup_lock
         from app.cms import seed_cms_if_empty
         from app.bootstrap import ensure_bootstrap_admin
-        ensure_schema()
-        seed_cms_if_empty()
-        ensure_bootstrap_admin()
+        with startup_lock():
+            db.create_all()
+            ensure_schema()
+            seed_cms_if_empty()
+            ensure_bootstrap_admin()
 
     from app.cli import create_admin
     app.cli.add_command(create_admin)

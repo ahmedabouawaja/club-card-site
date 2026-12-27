@@ -9,6 +9,25 @@ def _bool_env(name: str, default: bool) -> bool:
     return val.strip().lower() in ("1", "true", "yes", "on")
 
 
+def _database_url() -> str:
+    """Hosts hand out postgres:// links; SQLAlchemy needs the psycopg 3 driver named."""
+    url = (os.environ.get("DATABASE_URL") or "sqlite:///club.db").strip()
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+def _engine_options(url: str) -> dict:
+    if not url.startswith("postgresql"):
+        return {}
+    return {
+        "pool_pre_ping": True,  # reconnect after the database has been asleep
+        "pool_recycle": 240,
+        "connect_args": {"prepare_threshold": None},  # safe behind a connection pooler
+    }
+
+
 class Config:
     """
     Base config. Nothing sensitive has a hardcoded fallback for production —
@@ -17,7 +36,8 @@ class Config:
 
     # --- Core ---
     SECRET_KEY = os.environ.get("SECRET_KEY")
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///club.db")
+    SQLALCHEMY_DATABASE_URI = _database_url()
+    SQLALCHEMY_ENGINE_OPTIONS = _engine_options(SQLALCHEMY_DATABASE_URI)
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # --- Session / cookie hardening ---
@@ -59,6 +79,7 @@ class TestingConfig(Config):
     TESTING = True
     WTF_CSRF_ENABLED = False
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_ENGINE_OPTIONS = {}
     SECRET_KEY = "testing-only-not-secret"
 
 

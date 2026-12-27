@@ -3,11 +3,10 @@ import re
 import secrets
 from pathlib import Path
 
-from flask import current_app, request
-from werkzeug.utils import secure_filename
+from flask import request
 
 from app.extensions import db
-from app.models import Lead
+from app.models import Lead, LeadImage
 from app.utils import log_action
 
 PHONE_RE = re.compile(r"^(?:\+?20|0)?1[0125]\d{8}$")
@@ -35,16 +34,11 @@ def _save_image(file_storage) -> str | None:
     suffix = Path(file_storage.filename).suffix.lower()
     if suffix not in ALLOWED_IMG:
         raise ValueError("ارفع صورة PNG أو JPG أو WEBP أو GIF.")
-    file_storage.stream.seek(0, 2)
-    size = file_storage.stream.tell()
-    file_storage.stream.seek(0)
-    if size > 2 * 1024 * 1024:
+    data = file_storage.read()
+    if len(data) > 2 * 1024 * 1024:
         raise ValueError("حجم الصورة أكبر من 2 ميجا.")
-    folder = Path(current_app.instance_path) / "uploads"
-    folder.mkdir(parents=True, exist_ok=True)
     name = secrets.token_urlsafe(16) + suffix
-    dest = folder / name
-    file_storage.save(dest)
+    db.session.add(LeadImage(name=name, data=data))  # saved together with the lead
     return name
 
 
@@ -79,8 +73,8 @@ def create_lead(kind: str) -> tuple[dict, int]:
 
     def field(name, default=""):
         if request.is_json:
-            return str(data.get(name) or default).strip()
-        return str(form.get(name) or default).strip()
+            return str(data.get(name) or default).replace("\x00", "").strip()
+        return str(form.get(name) or default).replace("\x00", "").strip()
 
     phone = normalize_phone(field("phone"))
     whatsapp = normalize_phone(field("whatsapp")) or phone

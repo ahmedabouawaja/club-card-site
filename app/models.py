@@ -90,6 +90,15 @@ class Lead(db.Model):
     ip_address = db.Column(db.String(45), nullable=True)
 
 
+class LeadImage(db.Model):
+    """Customer upload, kept in the database because the host's disk is wiped on restart."""
+    __tablename__ = "lead_images"
+
+    name = db.Column(db.String(160), primary_key=True)
+    data = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
 class AuditLog(db.Model):
     """Append-only trail of security-relevant events (logins, tier changes, admin actions)."""
     __tablename__ = "audit_log"
